@@ -1,5 +1,6 @@
 package controller;
 
+import fill.ScanLineFiller;
 import fill.SeedFiller;
 import model.Line;
 import model.Point;
@@ -23,6 +24,7 @@ public class Controller2D {
     private LineRasterizer currentLineRasterizer;
     private PolygonRasterizer polygonRasterizer;
     private SeedFiller seedFiller;
+    private ScanLineFiller scanLineFiller;
 
     private List<Line> lines;
 
@@ -32,15 +34,19 @@ public class Controller2D {
     private Point startPoint;
     private Point endPoint;
     private Point tempPolygonPoint;
-    private Point seedFillerStartPoint;
+    private Point fillerStartPoint;
 
-    private enum ShapeMode {LINE, POLYGON}
+    private enum ShapeMode {LINE, POLYGON, RECTANGLE}
     private ShapeMode shapeMode = ShapeMode.LINE;
 
     private enum ColorMode {WHITE, COLOR}
     private ColorMode colorMode = ColorMode.WHITE;
 
+    private enum FillMode {SEEDFILL, SCANLINE}
+    private FillMode fillMode = FillMode.SEEDFILL;
+
     private boolean shiftPressed = false;
+    private boolean ctrlPressed = false;
 
     private int vertexIndex = -1;
     private int lineIndex = -1;
@@ -67,39 +73,40 @@ public class Controller2D {
             @Override
             public void mousePressed(MouseEvent e) {
                 if(SwingUtilities.isLeftMouseButton(e)){
-                    if (shapeMode == ShapeMode.LINE)
-                        startPoint = new Point(e.getX(), e.getY());
+                    if (shapeMode == ShapeMode.LINE){
+                        startPoint = new Point(e.getX(), e.getY());}
 
                     if (shapeMode == ShapeMode.POLYGON){
                         polygon.addPoint(new Point(e.getX(), e.getY()));
                     }
 
+                    if (shapeMode == ShapeMode.RECTANGLE){
+
+                    }
                 }
 
-                else if (SwingUtilities.isRightMouseButton(e)){
-//                    for (int i = 0; i < polygon.getSize(); i++) {//editace vrcholu na RMB
-//                        if (polygon.getPoint(i).distance(e.getX(), e.getY()) <= 15) {
-//                            vertexIndex = i;
-//                            System.out.println(vertexIndex);
-//                            break;
-//                        }
-//                    }
-//                    if (vertexIndex == -1) {//editace usecek na RMB
-//                        Point mouse = new Point(e.getX(), e.getY());
-//                        for (int i = 0; i < lines.size(); i++) {
-//                            Line line = lines.get(i);
-//                            if (mouse.distance(line.getStart().getX(), line.getStart().getY()) <= 15) {
-//                                lineIndex = i;
-//                                editingStart = true;
-//                                break;
-//                            } else if (mouse.distance(line.getEnd().getX(), line.getEnd().getY()) <= 15) {
-//                                lineIndex = i;
-//                                editingStart = false;
-//                                break;
-//                            }
-//                        }
-//                    }
-
+                else if (SwingUtilities.isRightMouseButton(e) && ctrlPressed){
+                    for (int i = 0; i < polygon.getSize(); i++) {//editace vrcholu na RMB
+                        if (polygon.getPoint(i).distance(e.getX(), e.getY()) <= 15) {
+                            vertexIndex = i;
+                            break;
+                        }
+                    }
+                    if (vertexIndex == -1) {//editace usecek na RMB
+                        Point mouse = new Point(e.getX(), e.getY());
+                        for (int i = 0; i < lines.size(); i++) {
+                            Line line = lines.get(i);
+                            if (mouse.distance(line.getStart().getX(), line.getStart().getY()) <= 15) {
+                                lineIndex = i;
+                                editingStart = true;
+                                break;
+                            } else if (mouse.distance(line.getEnd().getX(), line.getEnd().getY()) <= 15) {
+                                lineIndex = i;
+                                editingStart = false;
+                                break;
+                            }
+                        }
+                    }
                 }
             }
             //nastaví koncový bod úsečky
@@ -117,14 +124,16 @@ public class Controller2D {
                         tempPolygonPoint = null;
                         polygon.addPoint(new Point(e.getX(), e.getY()));
                     }
+
+                    if (shapeMode == ShapeMode.RECTANGLE) {}
                 }
-//                else if (SwingUtilities.isRightMouseButton(e)) {
-//                    vertexIndex = -1;
-//                    lineIndex = -1;
-//                    editingStart = false;
-//                    tempPolygonPoint = null;
-//
-//                }
+                else if (SwingUtilities.isRightMouseButton(e)) {
+                    vertexIndex = -1;
+                    lineIndex = -1;
+                    editingStart = false;
+                    tempPolygonPoint = null;
+
+                }
                 drawScene();
             }
             public void mouseClicked(MouseEvent e) {
@@ -137,8 +146,8 @@ public class Controller2D {
                     }
                     drawScene();
                 }
-                if(SwingUtilities.isRightMouseButton(e)){
-                    seedFillerStartPoint = new Point(e.getX(), e.getY());
+                if(SwingUtilities.isRightMouseButton(e) &&  !ctrlPressed){
+                    fillerStartPoint = new Point(e.getX(), e.getY());
                 }
             }
         });
@@ -155,22 +164,25 @@ public class Controller2D {
                     if (shapeMode == ShapeMode.POLYGON) {
                         tempPolygonPoint = new Point(e.getX(), e.getY());
                     }
+
+                    if (shapeMode == ShapeMode.RECTANGLE) {
+
+                    }
                 }
-//                else if (SwingUtilities.isRightMouseButton(e)) {
-//                    if(vertexIndex >= 0){
-//                        tempPolygonPoint = new Point(e.getX(), e.getY());
-//                    }
-//                    else if (lineIndex >= 0) {
-//                        Line line = lines.get(lineIndex);
-//                        Point newPoint = new Point(e.getX(), e.getY());
-//                        if (editingStart) {
-//                            line.setStart(newPoint);
-//                        } else {
-//                            line.setEnd(newPoint);
-//                        }
-//                        drawScene();
-//                    }
-//                }
+                else if (SwingUtilities.isRightMouseButton(e) && ctrlPressed) {
+                    if(vertexIndex >= 0){
+                        tempPolygonPoint = new Point(e.getX(), e.getY());
+                    }
+                    else if (lineIndex >= 0) {
+                        Line line = lines.get(lineIndex);
+                        Point newPoint = new Point(e.getX(), e.getY());
+                        if (editingStart) {
+                            line.setStart(newPoint);
+                        } else {
+                            line.setEnd(newPoint);
+                        }
+                    }
+                }
                 drawScene();
             }
         });
@@ -186,7 +198,7 @@ public class Controller2D {
                         startPoint = null;
                         endPoint = null;
                         startPoint = null;
-                        seedFillerStartPoint =  null;
+                        fillerStartPoint =  null;
                         drawScene();
                         break;
                     //sets drawing mode to line
@@ -198,6 +210,12 @@ public class Controller2D {
                     //sets drawing mode to polygon
                     case KeyEvent.VK_P:
                         shapeMode = ShapeMode.POLYGON;
+                        panel.setShapeModeText(shapeMode.toString());
+                        drawScene();
+                        break;
+                    //sets drawing mode to rectangle
+                    case KeyEvent.VK_R:
+                        shapeMode = ShapeMode.RECTANGLE;
                         panel.setShapeModeText(shapeMode.toString());
                         drawScene();
                         break;
@@ -219,11 +237,31 @@ public class Controller2D {
                     case KeyEvent.VK_SHIFT:
                         shiftPressed = true;
                         break;
+
+                    case KeyEvent.VK_CONTROL:
+                        ctrlPressed = true;
+                        break;
+
+                    case KeyEvent.VK_F:
+                        if(fillMode == FillMode.SEEDFILL){
+                            fillMode = FillMode.SCANLINE;
+                            panel.setFillModeText(fillMode.toString());
+                        }
+
+                        else{
+                            fillMode = FillMode.SEEDFILL;
+                            panel.setFillModeText(fillMode.toString());
+                        }
+                        drawScene();
+                        break;
                 }
             }
             public void keyReleased(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_SHIFT) {
                     shiftPressed = false;
+                }
+                if (e.getKeyCode() == KeyEvent.VK_CONTROL) {
+                    ctrlPressed = false;
                 }
             }
 
@@ -266,9 +304,16 @@ public class Controller2D {
             }
         }
 
-        if(seedFillerStartPoint != null){
-            seedFiller = new SeedFiller(seedFillerStartPoint.getX(), seedFillerStartPoint.getY(), panel.getRaster(), 0x00ff00);
-            seedFiller.fill();
+        if(fillerStartPoint != null){
+            if(fillMode == FillMode.SEEDFILL){
+                seedFiller = new SeedFiller(fillerStartPoint.getX(), fillerStartPoint.getY(), panel.getRaster(), 0x00ff00);
+                seedFiller.fill();
+            }
+            if(fillMode == FillMode.SCANLINE){
+                scanLineFiller = new ScanLineFiller(polygon, currentLineRasterizer, polygonRasterizer);
+                scanLineFiller.fill();
+            }
+
         }
 
         panel.repaint();

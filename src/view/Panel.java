@@ -11,6 +11,7 @@ public class Panel extends JPanel {
 
     private String shapeModeText = "LINE";
     private String colorModeText = "WHITE";
+    private String fillModeText = "SEEDFILL";
 
     public Panel(int width, int height) {
         setPreferredSize(new Dimension(width, height));
@@ -25,6 +26,7 @@ public class Panel extends JPanel {
 
         g.drawString("SHAPE MODE: " + shapeModeText, 20, 30);
         g.drawString("COLOR MODE: " + colorModeText, 20, 50);
+        g.drawString("FILL MODE: " + fillModeText, 20, 70);
     }
 
     public RasterBufferedImage getRaster() {
@@ -38,4 +40,9 @@ public class Panel extends JPanel {
     public void setColorModeText(String text) {
         this.colorModeText = text;
     }
+
+    public void setFillModeText(String text) {
+        this.fillModeText = text;
+    }
+
 }
