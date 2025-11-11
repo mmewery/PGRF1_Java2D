@@ -28,14 +28,14 @@ public class Edge {
     }
 
     public boolean isHorizontal() {
-        if(this.getX1() == this.getX2()){
+        if(this.getY1() == this.getY2()){
             return true;
         }
         return false;
     }
 
     public void orientate(){
-        if(this.getY1() < this.getY1()){
+        if(this.getY2() < this.getY1()){
             Point temp = this.start;
             this.setStart(end);
             this.setEnd(temp);
@@ -47,7 +47,11 @@ public class Edge {
     }
 
     public int getIntersection(int y){
-        return 0;
+        float dy = getY2() - getY1();
+        if (dy == 0) return getX1();
+        float dx = getX2() - getX1();
+        float k = dx / dy;
+        return Math.round(getX1() + k * (y - getY1()));
     }
 
 }
