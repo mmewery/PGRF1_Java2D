@@ -11,7 +11,7 @@ public class SeedFiller implements Filler {
     private int backgroundColor;
     private int startX, startY;
 
-    public SeedFiller(int startY, int startX, Raster raster, int fillColor) {
+    public SeedFiller(int startX, int startY, Raster raster, int fillColor) {
         this.startY = startY;
         this.startX = startX;
         this.raster = raster;
@@ -33,14 +33,8 @@ public class SeedFiller implements Filler {
         if(pixelColor.isEmpty()){
             return;
         }
-        if(pixelColor.getAsInt() != backgroundColor) {
+        if(pixelColor.getAsInt() != backgroundColor || pixelColor.getAsInt() == fillColor) {
             return;
-        }
-        if(x/2 == 0 || y/2 == 0){
-            fillColor = 0x00ffff;
-        }
-        else{
-            fillColor = 0x00ff00;
         }
             raster.setPixel(x, y, fillColor);
             seedFill(x+1, y);

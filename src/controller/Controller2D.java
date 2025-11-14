@@ -86,24 +86,21 @@ public class Controller2D {
                     }
 
                     if (shapeMode == ShapeMode.RECTANGLE){
-                        // Если прямоугольник пуст (или уже завершен [size==4]), начинаем новый.
                         if (rectangle.getSize() == 0 || rectangle.getSize() == 4) {
                             rectangle.clear();
                             startPoint = new Point(e.getX(), e.getY());
-                            rectangle.addPoint(startPoint); // Добавляем P1. Размер = 1
-                            endPoint = null; // Очищаем "резиновую" линию
+                            rectangle.addPoint(startPoint);
+                            endPoint = null;
                         }
-                        // Если у нас уже есть P1 и P2, этот клик - P3.
-                        else if (rectangle.getSize() == 2) {
-                            rectangle.addPoint(new Point(e.getX(), e.getY())); // Добавляем P3_raw. Размер = 3
 
-                            // !!! ЭТО РЕШЕНИЕ !!!
-                            // ВЫЗЫВАЕМ НЕМЕДЛЕННО:
+                        else if (rectangle.getSize() == 2) {
+                            rectangle.addPoint(new Point(e.getX(), e.getY()));
+
                             rectangle.setFourpoints();
 
-                            startPoint = null; // Завершили рисование
+                            startPoint = null;
                             endPoint = null;
-                            drawScene(); // Немедленно перерисовываем
+                            drawScene();
                         }
                     }
                 }
@@ -111,6 +108,12 @@ public class Controller2D {
                 else if (SwingUtilities.isRightMouseButton(e) && ctrlPressed){
                     for (int i = 0; i < polygon.getSize(); i++) {//editace vrcholu na RMB
                         if (polygon.getPoint(i).distance(e.getX(), e.getY()) <= 15) {
+                            vertexIndex = i;
+                            break;
+                        }
+                    }
+                    for (int i = 0; i < rectangle.getSize(); i++) {//editace vrcholu na RMB
+                        if (rectangle.getPoint(i).distance(e.getX(), e.getY()) <= 15) {
                             vertexIndex = i;
                             break;
                         }
@@ -174,17 +177,24 @@ public class Controller2D {
                 drawScene();
             }
             public void mouseClicked(MouseEvent e) {
-                if (SwingUtilities.isRightMouseButton(e) && e.getClickCount() == 2) {
+                if (SwingUtilities.isRightMouseButton(e) && e.getClickCount() == 2 && ctrlPressed) {
                     for (int i = 0; i < polygon.getSize(); i++) {
                         if (polygon.getPoint(i).distance(e.getX(), e.getY()) <= 10) {
                             polygon.removePoint(polygon.getPoint(i));
                             break;
                         }
                     }
+                    for (int i = 0; i < rectangle.getSize(); i++) {
+                        if (rectangle.getPoint(i).distance(e.getX(), e.getY()) <= 10) {
+                            rectangle.removePoint(rectangle.getPoint(i));
+                            break;
+                        }
+                    }
                     drawScene();
                 }
-                if(SwingUtilities.isRightMouseButton(e) &&  !ctrlPressed){
+                if(SwingUtilities.isRightMouseButton(e) && !ctrlPressed){
                     fillerStartPoint = new Point(e.getX(), e.getY());
+                    drawScene();
                 }
             }
         });
@@ -238,6 +248,7 @@ public class Controller2D {
                         endPoint = null;
                         startPoint = null;
                         fillerStartPoint =  null;
+                        rectangle.clear();
                         drawScene();
                         break;
                     //sets drawing mode to line
@@ -325,24 +336,32 @@ public class Controller2D {
             currentLineRasterizer.rasterize(startPoint, endPoint);
         }
 
-        //rasterizace průžných čár - hran polygonu
-        if (tempPolygonPoint != null && polygon != null) {
-            if(vertexIndex >= 0){//editace vrcholu
+        if(tempPolygonPoint != null) {
+            //rasterizace průžných čár - hran polygonu
+            if (shapeMode == ShapeMode.POLYGON && polygon != null) {
+                if (vertexIndex >= 0) {//editace vrcholu
                     polygon.removePoint(polygon.getPoint(vertexIndex));
                     polygon.addPoint(tempPolygonPoint, vertexIndex);
                     polygonRasterizer.rasterize(polygon);
-            }
-            else{//pridavani vrcholu
-                if(polygon.getSize() >= 2){
-                    polygon.removePoint(polygon.getPoint(polygon.getSize() - 1));
-                    polygon.addPoint(tempPolygonPoint);
-                    polygonRasterizer.rasterize(polygon);
+                } else {//pridavani vrcholu
+                    if (polygon.getSize() >= 2) {
+                        polygon.removePoint(polygon.getPoint(polygon.getSize() - 1));
+                        polygon.addPoint(tempPolygonPoint);
+                        polygonRasterizer.rasterize(polygon);
+                    } else {
+                        currentLineRasterizer.rasterize(polygon.getPoint(0), tempPolygonPoint);
+                    }
                 }
-                else{
-                    currentLineRasterizer.rasterize(polygon.getPoint(0), tempPolygonPoint);
+            }
+            if (shapeMode == ShapeMode.RECTANGLE && rectangle != null) {
+                if (vertexIndex >= 0) {//editace vrcholu
+                    rectangle.removePoint(rectangle.getPoint(vertexIndex));
+                    rectangle.addPoint(tempPolygonPoint, vertexIndex);
+                    polygonRasterizer.rasterize(rectangle);
                 }
             }
         }
+
 
         if(fillerStartPoint != null){
             if(fillMode == FillMode.SEEDFILL){
@@ -352,8 +371,9 @@ public class Controller2D {
             if(fillMode == FillMode.SCANLINE){
                 scanLineFiller = new ScanLineFiller(polygon, currentLineRasterizer, polygonRasterizer);
                 scanLineFiller.fill();
+                scanLineFiller = new ScanLineFiller(rectangle, currentLineRasterizer, polygonRasterizer);
+                scanLineFiller.fill();
             }
-
         }
 
         panel.repaint();
