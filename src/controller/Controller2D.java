@@ -5,6 +5,7 @@ import fill.SeedFiller;
 import model.Line;
 import model.Point;
 import model.Polygon;
+import model.Rectangle;
 import rasterize.LineRasterizer;
 import rasterize.LineRasterizerColorTransition;
 import rasterize.LineRasterizerTrivial;
@@ -31,10 +32,13 @@ public class Controller2D {
     private Polygon polygon;
     private Polygon polygonClipper;
 
+    private Rectangle rectangle;
+
     private Point startPoint;
     private Point endPoint;
     private Point tempPolygonPoint;
     private Point fillerStartPoint;
+    private List<Point> rectPoints = new ArrayList<>();
 
     private enum ShapeMode {LINE, POLYGON, RECTANGLE}
     private ShapeMode shapeMode = ShapeMode.LINE;
@@ -63,6 +67,7 @@ public class Controller2D {
 
         lines = new ArrayList<>();
         polygon = new Polygon();
+        rectangle = new Rectangle();
 
         initListener();
     }
@@ -81,7 +86,25 @@ public class Controller2D {
                     }
 
                     if (shapeMode == ShapeMode.RECTANGLE){
+                        // Если прямоугольник пуст (или уже завершен [size==4]), начинаем новый.
+                        if (rectangle.getSize() == 0 || rectangle.getSize() == 4) {
+                            rectangle.clear();
+                            startPoint = new Point(e.getX(), e.getY());
+                            rectangle.addPoint(startPoint); // Добавляем P1. Размер = 1
+                            endPoint = null; // Очищаем "резиновую" линию
+                        }
+                        // Если у нас уже есть P1 и P2, этот клик - P3.
+                        else if (rectangle.getSize() == 2) {
+                            rectangle.addPoint(new Point(e.getX(), e.getY())); // Добавляем P3_raw. Размер = 3
 
+                            // !!! ЭТО РЕШЕНИЕ !!!
+                            // ВЫЗЫВАЕМ НЕМЕДЛЕННО:
+                            rectangle.setFourpoints();
+
+                            startPoint = null; // Завершили рисование
+                            endPoint = null;
+                            drawScene(); // Немедленно перерисовываем
+                        }
                     }
                 }
 
@@ -122,17 +145,31 @@ public class Controller2D {
                     //nastaví vrchol polygonu
                     if (shapeMode == ShapeMode.POLYGON) {
                         tempPolygonPoint = null;
-                        polygon.addPoint(new Point(e.getX(), e.getY()));
                     }
 
-                    if (shapeMode == ShapeMode.RECTANGLE) {}
+                    if (shapeMode == ShapeMode.RECTANGLE) {
+// Этап 1: Мы только что закончили рисовать P1 -> P2
+                        if (startPoint != null && rectangle.getSize() == 1) {
+                            // Рассчитываем P2
+                            Point p2 = adjustForShift(startPoint, new Point(e.getX(), e.getY()));
+
+                            // Добавляем P2, только если она НЕ равна P1
+                            if (p2.getX() != startPoint.getX() || p2.getY() != startPoint.getY()) {
+                                rectangle.addPoint(p2); // Добавляем P2. Размер = 2
+                            } else {
+                                // P1 и P2 в одной точке, не добавляем P2.
+                                // Ждем, пока пользователь перетащит мышь.
+                            }
+                            endPoint = null; // Очищаем "резиновую" линию
+                        }
+                        // (Не сбрасываем startPoint)
+                    }
                 }
                 else if (SwingUtilities.isRightMouseButton(e)) {
                     vertexIndex = -1;
                     lineIndex = -1;
                     editingStart = false;
                     tempPolygonPoint = null;
-
                 }
                 drawScene();
             }
@@ -166,7 +203,9 @@ public class Controller2D {
                     }
 
                     if (shapeMode == ShapeMode.RECTANGLE) {
-
+                        if (startPoint != null && rectangle.getSize() == 1) {
+                            endPoint = adjustForShift(startPoint, new Point(e.getX(), e.getY()));
+                        }
                     }
                 }
                 else if (SwingUtilities.isRightMouseButton(e) && ctrlPressed) {
@@ -279,6 +318,7 @@ public class Controller2D {
 
         //rasterizace polygonu
         polygonRasterizer.rasterize(polygon);
+        polygonRasterizer.rasterize(rectangle);
 
         //rasterizace průžné čáry
         if (startPoint != null && endPoint != null) {
