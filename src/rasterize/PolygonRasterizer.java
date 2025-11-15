@@ -28,4 +28,8 @@ public class PolygonRasterizer {
             }
         }
     }
+
+    public void setLineRasterizer(LineRasterizer lineRasterizer) {
+        this.lineRasterizer = lineRasterizer;
+    }
 }

@@ -6,10 +6,7 @@ import model.Line;
 import model.Point;
 import model.Polygon;
 import model.Rectangle;
-import rasterize.LineRasterizer;
-import rasterize.LineRasterizerColorTransition;
-import rasterize.LineRasterizerTrivial;
-import rasterize.PolygonRasterizer;
+import rasterize.*;
 import view.Panel;
 
 import javax.swing.*;
@@ -40,7 +37,7 @@ public class Controller2D {
     private Point fillerStartPoint;
     private List<Point> rectPoints = new ArrayList<>();
 
-    private enum ShapeMode {LINE, POLYGON, RECTANGLE}
+    private enum ShapeMode {LINE, POLYGON, RECTANGLE, CLIPPER}
     private ShapeMode shapeMode = ShapeMode.LINE;
 
     private enum ColorMode {WHITE, COLOR}
@@ -68,6 +65,7 @@ public class Controller2D {
         lines = new ArrayList<>();
         polygon = new Polygon();
         rectangle = new Rectangle();
+        polygonClipper = new Polygon();
 
         initListener();
     }
@@ -83,6 +81,9 @@ public class Controller2D {
 
                     if (shapeMode == ShapeMode.POLYGON){
                         polygon.addPoint(new Point(e.getX(), e.getY()));
+                    }
+                    if (shapeMode == ShapeMode.CLIPPER){
+                        polygonClipper.addPoint(new Point(e.getX(), e.getY()));
                     }
 
                     if (shapeMode == ShapeMode.RECTANGLE){
@@ -149,23 +150,19 @@ public class Controller2D {
                     if (shapeMode == ShapeMode.POLYGON) {
                         tempPolygonPoint = null;
                     }
+                    if (shapeMode == ShapeMode.CLIPPER) {
+                        tempPolygonPoint = null;
+                    }
 
                     if (shapeMode == ShapeMode.RECTANGLE) {
-// Этап 1: Мы только что закончили рисовать P1 -> P2
                         if (startPoint != null && rectangle.getSize() == 1) {
-                            // Рассчитываем P2
                             Point p2 = adjustForShift(startPoint, new Point(e.getX(), e.getY()));
 
-                            // Добавляем P2, только если она НЕ равна P1
                             if (p2.getX() != startPoint.getX() || p2.getY() != startPoint.getY()) {
-                                rectangle.addPoint(p2); // Добавляем P2. Размер = 2
-                            } else {
-                                // P1 и P2 в одной точке, не добавляем P2.
-                                // Ждем, пока пользователь перетащит мышь.
+                                rectangle.addPoint(p2);
                             }
-                            endPoint = null; // Очищаем "резиновую" линию
+                            endPoint = null;
                         }
-                        // (Не сбрасываем startPoint)
                     }
                 }
                 else if (SwingUtilities.isRightMouseButton(e)) {
@@ -181,6 +178,12 @@ public class Controller2D {
                     for (int i = 0; i < polygon.getSize(); i++) {
                         if (polygon.getPoint(i).distance(e.getX(), e.getY()) <= 10) {
                             polygon.removePoint(polygon.getPoint(i));
+                            break;
+                        }
+                    }
+                    for (int i = 0; i < polygonClipper.getSize(); i++) {
+                        if (polygonClipper.getPoint(i).distance(e.getX(), e.getY()) <= 10) {
+                            polygonClipper.removePoint(polygonClipper.getPoint(i));
                             break;
                         }
                     }
@@ -209,6 +212,9 @@ public class Controller2D {
                     }
                     //nastavi dočasny vrchol polygonu během tažení myší
                     if (shapeMode == ShapeMode.POLYGON) {
+                        tempPolygonPoint = new Point(e.getX(), e.getY());
+                    }
+                    if (shapeMode == ShapeMode.CLIPPER) {
                         tempPolygonPoint = new Point(e.getX(), e.getY());
                     }
 
@@ -269,11 +275,18 @@ public class Controller2D {
                         panel.setShapeModeText(shapeMode.toString());
                         drawScene();
                         break;
+                    //sets drawing mode to polygon clipper
+                    case KeyEvent.VK_K:
+                        shapeMode = ShapeMode.CLIPPER;
+                        panel.setShapeModeText(shapeMode.toString());
+                        drawScene();
+                        break;
                     //sets color mode to white
                     case KeyEvent.VK_W:
                         colorMode = ColorMode.WHITE;
                         panel.setColorModeText(colorMode.toString());
                         currentLineRasterizer = lineRasterizerTrivial;
+                        polygonRasterizer.setLineRasterizer(currentLineRasterizer);
                         drawScene();
                         break;
                     //sets color mode to color interpolation
@@ -281,6 +294,7 @@ public class Controller2D {
                         colorMode = ColorMode.COLOR;
                         panel.setColorModeText(colorMode.toString());
                         currentLineRasterizer = lineRasterizerColorTransition;
+                        polygonRasterizer.setLineRasterizer(currentLineRasterizer);
                         drawScene();
                         break;
 
@@ -330,6 +344,7 @@ public class Controller2D {
         //rasterizace polygonu
         polygonRasterizer.rasterize(polygon);
         polygonRasterizer.rasterize(rectangle);
+        polygonRasterizer.rasterize(polygonClipper);
 
         //rasterizace průžné čáry
         if (startPoint != null && endPoint != null) {
@@ -338,7 +353,7 @@ public class Controller2D {
 
         if(tempPolygonPoint != null) {
             //rasterizace průžných čár - hran polygonu
-            if (shapeMode == ShapeMode.POLYGON && polygon != null) {
+            if (shapeMode == ShapeMode.POLYGON && polygon.getSize() > 0) {
                 if (vertexIndex >= 0) {//editace vrcholu
                     polygon.removePoint(polygon.getPoint(vertexIndex));
                     polygon.addPoint(tempPolygonPoint, vertexIndex);
@@ -350,10 +365,29 @@ public class Controller2D {
                         polygonRasterizer.rasterize(polygon);
                     } else {
                         currentLineRasterizer.rasterize(polygon.getPoint(0), tempPolygonPoint);
+                        polygon.addPoint(tempPolygonPoint);
+                        tempPolygonPoint = null;
                     }
                 }
             }
-            if (shapeMode == ShapeMode.RECTANGLE && rectangle != null) {
+            if (shapeMode == ShapeMode.CLIPPER && polygonClipper.getSize() > 0) {
+                if (vertexIndex >= 0) {//editace vrcholu
+                    polygonClipper.removePoint(polygonClipper.getPoint(vertexIndex));
+                    polygonClipper.addPoint(tempPolygonPoint, vertexIndex);
+                    polygonRasterizer.rasterize(polygonClipper);
+                } else {//pridavani vrcholu
+                    if (polygonClipper.getSize() >= 2) {
+                        polygonClipper.removePoint(polygonClipper.getPoint(polygonClipper.getSize() - 1));
+                        polygonClipper.addPoint(tempPolygonPoint);
+                        polygonRasterizer.rasterize(polygonClipper);
+                    } else {
+                        currentLineRasterizer.rasterize(polygonClipper.getPoint(0), tempPolygonPoint);
+                        polygonClipper.addPoint(tempPolygonPoint);
+                        tempPolygonPoint = null;
+                    }
+                }
+            }
+            if (shapeMode == ShapeMode.RECTANGLE && rectangle.getSize() > 0) {
                 if (vertexIndex >= 0) {//editace vrcholu
                     rectangle.removePoint(rectangle.getPoint(vertexIndex));
                     rectangle.addPoint(tempPolygonPoint, vertexIndex);
