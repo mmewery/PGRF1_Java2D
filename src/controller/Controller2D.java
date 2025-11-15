@@ -396,7 +396,6 @@ public class Controller2D {
             }
         }
 
-
         if(fillerStartPoint != null){
             if(fillMode == FillMode.SEEDFILL){
                 seedFiller = new SeedFiller(fillerStartPoint.getX(), fillerStartPoint.getY(), panel.getRaster(), 0x00ff00);
