@@ -82,7 +82,6 @@ public class Controller2D {
                 if(SwingUtilities.isLeftMouseButton(e)){
                     if (shapeMode == ShapeMode.LINE){
                         startPoint = new Point(e.getX(), e.getY());}
-
                     if (shapeMode == ShapeMode.POLYGON){
                         polygon.addPoint(new Point(e.getX(), e.getY()));
                     }
@@ -95,7 +94,6 @@ public class Controller2D {
                             drawScene();
                         }
                     }
-
                     if (shapeMode == ShapeMode.RECTANGLE){
                         if (rectangle.getSize() == 0 || rectangle.getSize() == 4) {
                             rectangle.clear();
@@ -115,7 +113,6 @@ public class Controller2D {
                         }
                     }
                 }
-
                 else if (SwingUtilities.isRightMouseButton(e) && ctrlPressed){
                     for (int i = 0; i < polygon.getSize(); i++) {//editace vrcholu na RMB
                         if (polygon.getPoint(i).distance(e.getX(), e.getY()) <= 15) {
@@ -163,7 +160,6 @@ public class Controller2D {
                     if (shapeMode == ShapeMode.CLIPPER) {
                         tempPolygonPoint = null;
                     }
-
                     if (shapeMode == ShapeMode.RECTANGLE) {
                         if (startPoint != null && rectangle.getSize() == 1) {
                             Point p2 = adjustForShift(startPoint, new Point(e.getX(), e.getY()));
@@ -264,7 +260,7 @@ public class Controller2D {
                         endPoint = null;
                         startPoint = null;
                         fillerStartPoint =  null;
-                        polygonClipper.clear(); // (Тоже хорошая идея)
+                        polygonClipper.clear();
                         clippedPolygon.clear();
                         rectangle.clear();
                         drawScene();
@@ -317,7 +313,7 @@ public class Controller2D {
                     case KeyEvent.VK_CONTROL:
                         ctrlPressed = true;
                         break;
-
+                    //sets fill mode
                     case KeyEvent.VK_F:
                         if(fillMode == FillMode.SEEDFILL){
                             fillMode = FillMode.SCANLINE;
@@ -330,10 +326,10 @@ public class Controller2D {
                         }
                         drawScene();
                         break;
-                    case KeyEvent.VK_T: // Клавиша "T" для запуска отсечения
+                    //clips polygon
+                    case KeyEvent.VK_T:
                         if (polygon.getSize() > 0 && polygonClipper.getSize() > 0) {
 
-                            // --- 1. Создаем List<Point> вручную (как и раньше) ---
                             List<Point> clipperPointsList = new ArrayList<>();
                             for (int i = 0; i < polygonClipper.getSize(); i++) {
                                 clipperPointsList.add(polygonClipper.getPoint(i));
@@ -345,27 +341,18 @@ public class Controller2D {
 
                             Clipper clipper = new Clipper();
 
-                            // --- 2. НОВАЯ УМНАЯ ЛОГИКА ---
-                            // Пытаемся отсечь в первый раз
                             List<Point> clippedPoints = clipper.clip(clipperPointsList, polygonPointsList);
 
-                            // ПРОВЕРКА: Если ничего не отсеклось,
-                            // значит, мы рисовали clipper в "другом" направлении.
+
                             if (clippedPoints.isEmpty()) {
-                                // Переворачиваем список вершин clipper'а
                                 Collections.reverse(clipperPointsList);
-                                // И пробуем отсечь еще раз
                                 clippedPoints = clipper.clip(clipperPointsList, polygonPointsList);
                             }
-                            // --- КОНЕЦ НОВОЙ ЛОГИКИ ---
-
-                            // 3. Сохраняем результат (как и раньше)
                             clippedPolygon.clear();
                             for(Point p : clippedPoints) {
                                 clippedPolygon.addPoint(p);
                             }
-
-                            drawScene(); // Перерисовываем сцену
+                            drawScene();
                         }
                         break;
                 }
@@ -446,16 +433,13 @@ public class Controller2D {
                 }
             }
         }
-
+        //vyplnovani orezaneho polygonu pomoci scanline
         if (clippedPolygon.getSize() > 0) {
-            // 1. Если есть результат отсечения (после нажатия 'T'),
-            //    заливаем ТОЛЬКО его сплошным цветом.
-            scanLineFiller = new ScanLineFiller(clippedPolygon, lineRasterizerColorTransition, polygonRasterizer);
+            scanLineFiller = new ScanLineFiller(clippedPolygon, currentLineRasterizer, polygonRasterizer);
             scanLineFiller.fill();
         }
-        else if (fillerStartPoint != null) {
-            // 2. Иначе (если 'T' не нажата) работаем как обычно
-            //    (по клику ПКМ и выбору Seed/Scanline).
+        //vyplnivani pomoci seedfill a scanline
+        if (fillerStartPoint != null) {
             if(fillMode == FillMode.SEEDFILL){
                 seedFiller = new SeedFiller(fillerStartPoint.getX(), fillerStartPoint.getY(), panel.getRaster(), 0x00ff00);
                 seedFiller.fill();
