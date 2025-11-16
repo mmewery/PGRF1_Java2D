@@ -1,8 +1,7 @@
 package controller;
 
 import clip.Clipper;
-import fill.ScanLineFiller;
-import fill.SeedFiller;
+import fill.*;
 import model.Line;
 import model.Point;
 import model.Polygon;
@@ -38,7 +37,7 @@ public class Controller2D {
     private Point endPoint;
     private Point tempPolygonPoint;
     private Point fillerStartPoint;
-    
+
 
     private enum ShapeMode {LINE, POLYGON, RECTANGLE, CLIPPER}
     private ShapeMode shapeMode = ShapeMode.LINE;
@@ -48,6 +47,11 @@ public class Controller2D {
 
     private enum FillMode {SEEDFILL, SCANLINE}
     private FillMode fillMode = FillMode.SEEDFILL;
+
+    private enum FillStyle { SOLID, PATTERN }
+    private FillStyle fillStyle = FillStyle.SOLID;
+    private PatternFiller solidPattern = new SolidPattern(0x00ff00);
+    private PatternFiller checkerPattern = new CheckeredPattern();
 
     private boolean shiftPressed = false;
     private boolean ctrlPressed = false;
@@ -258,7 +262,6 @@ public class Controller2D {
                         polygon.clear();
                         startPoint = null;
                         endPoint = null;
-                        startPoint = null;
                         fillerStartPoint =  null;
                         polygonClipper.clear();
                         clippedPolygon.clear();
@@ -306,6 +309,18 @@ public class Controller2D {
                         drawScene();
                         break;
 
+                    // switches between fill patterns (solid fill and checkered)
+                    case KeyEvent.VK_G:
+                        if(fillStyle == FillStyle.SOLID){
+                            fillStyle = FillStyle.PATTERN;
+                            panel.setFillModeText(fillMode.toString() + " (PATTERN)");
+                        } else {
+                            fillStyle = FillStyle.SOLID;
+                            panel.setFillModeText(fillMode.toString() + " (SOLID)");
+                        }
+                        drawScene();
+                        break;
+
                     case KeyEvent.VK_SHIFT:
                         shiftPressed = true;
                         break;
@@ -317,13 +332,11 @@ public class Controller2D {
                     case KeyEvent.VK_F:
                         if(fillMode == FillMode.SEEDFILL){
                             fillMode = FillMode.SCANLINE;
-                            panel.setFillModeText(fillMode.toString());
                         }
-
                         else{
                             fillMode = FillMode.SEEDFILL;
-                            panel.setFillModeText(fillMode.toString());
                         }
+                        panel.setFillModeText(fillMode.toString() + " (" + fillStyle.toString() + ")");
                         drawScene();
                         break;
                     //clips polygon
@@ -372,6 +385,13 @@ public class Controller2D {
 
     private void drawScene(){
         panel.getRaster().clear();
+
+        PatternFiller currentPattern;
+        if (fillStyle == FillStyle.PATTERN) {
+            currentPattern = checkerPattern;
+        } else {
+            currentPattern = solidPattern;
+        }
 
         //vykreslí všechny čáry v seznamu lines
         for (Line line : lines){
@@ -435,19 +455,19 @@ public class Controller2D {
         }
         //vyplnovani orezaneho polygonu pomoci scanline
         if (clippedPolygon.getSize() > 0) {
-            scanLineFiller = new ScanLineFiller(clippedPolygon, currentLineRasterizer, polygonRasterizer);
+            scanLineFiller = new ScanLineFiller(clippedPolygon, panel.getRaster(), currentPattern);
             scanLineFiller.fill();
         }
         //vyplnivani pomoci seedfill a scanline
         if (fillerStartPoint != null) {
             if(fillMode == FillMode.SEEDFILL){
-                seedFiller = new SeedFiller(fillerStartPoint.getX(), fillerStartPoint.getY(), panel.getRaster(), 0x00ff00);
+                seedFiller = new SeedFiller(fillerStartPoint.getX(), fillerStartPoint.getY(), panel.getRaster(), currentPattern);
                 seedFiller.fill();
             }
             if(fillMode == FillMode.SCANLINE){
-                scanLineFiller = new ScanLineFiller(polygon, currentLineRasterizer, polygonRasterizer);
+                scanLineFiller = new ScanLineFiller(polygon, panel.getRaster(), currentPattern);
                 scanLineFiller.fill();
-                scanLineFiller = new ScanLineFiller(rectangle, currentLineRasterizer, polygonRasterizer);
+                scanLineFiller = new ScanLineFiller(rectangle, panel.getRaster(), currentPattern);
                 scanLineFiller.fill();
             }
         }

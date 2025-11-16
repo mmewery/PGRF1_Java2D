@@ -11,7 +11,7 @@ public class Panel extends JPanel {
 
     private String shapeModeText = "LINE";
     private String colorModeText = "WHITE";
-    private String fillModeText = "SEEDFILL";
+    private String fillModeText = "SEEDFILL (SOLID)";
 
     public Panel(int width, int height) {
         setPreferredSize(new Dimension(width, height));
