@@ -3,7 +3,9 @@ package fill;
 import model.Point;
 import raster.Raster;
 
+import java.util.LinkedList; // <-- 1. Импорт для Очереди
 import java.util.OptionalInt;
+import java.util.Queue; // <-- 2. Импорт для Очереди
 
 public class SeedFiller implements Filler {
     private int fillColor;
@@ -24,22 +26,45 @@ public class SeedFiller implements Filler {
 
     @Override
     public void fill() {
-        seedFill(startX, startY);
+        if (!shouldFill(startX, startY)){
+            return;
+        }
+
+        Queue<Point> queue = new LinkedList<>();
+
+        queue.add(new Point(startX, startY));
+        raster.setPixel(startX, startY, fillColor);
+
+        while(!queue.isEmpty()){
+            Point current = queue.poll();
+            int x = current.getX();
+            int y = current.getY();
+
+            if(shouldFill(x + 1, y)){
+                raster.setPixel(x + 1, y, fillColor);
+                queue.add(new Point(x + 1, y));
+            }
+            if(shouldFill(x - 1, y)){
+                raster.setPixel(x - 1, y, fillColor);
+                queue.add(new Point(x - 1, y));
+            }
+            if(shouldFill(x, y + 1)){
+                raster.setPixel(x, y + 1, fillColor);
+                queue.add(new Point(x, y + 1));
+            }
+            if(shouldFill(x, y - 1)){
+                raster.setPixel(x, y - 1, fillColor);
+                queue.add(new Point(x, y - 1));
+            }
+        }
     }
 
-    private void seedFill(int x, int y) {
+    private boolean shouldFill(int x, int y) {
         OptionalInt pixelColor = raster.getPixel(x, y);
-
         if(pixelColor.isEmpty()){
-            return;
+            return false;
         }
-        if(pixelColor.getAsInt() != backgroundColor || pixelColor.getAsInt() == fillColor) {
-            return;
-        }
-            raster.setPixel(x, y, fillColor);
-            seedFill(x+1, y);
-            seedFill(x-1, y);
-            seedFill(x, y-1);
-            seedFill(x, y+1);
+        int color = pixelColor.getAsInt();
+        return color == backgroundColor && color != fillColor;
     }
 }

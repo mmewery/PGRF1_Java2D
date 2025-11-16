@@ -38,7 +38,7 @@ public class Controller2D {
     private Point endPoint;
     private Point tempPolygonPoint;
     private Point fillerStartPoint;
-    private List<Point> rectPoints = new ArrayList<>();
+    
 
     private enum ShapeMode {LINE, POLYGON, RECTANGLE, CLIPPER}
     private ShapeMode shapeMode = ShapeMode.LINE;
