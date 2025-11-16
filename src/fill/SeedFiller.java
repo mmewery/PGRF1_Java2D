@@ -3,9 +3,9 @@ package fill;
 import model.Point;
 import raster.Raster;
 
-import java.util.LinkedList; // <-- 1. Импорт для Очереди
+import java.util.LinkedList;
 import java.util.OptionalInt;
-import java.util.Queue; // <-- 2. Импорт для Очереди
+import java.util.Queue;
 
 public class SeedFiller implements Filler {
     private Raster raster;

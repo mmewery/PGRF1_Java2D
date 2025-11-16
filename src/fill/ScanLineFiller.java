@@ -15,7 +15,6 @@ public class ScanLineFiller implements Filler{
     private Raster raster;
     private PatternFiller pattern;
 
-    // Конструктор изменен
     public ScanLineFiller(Polygon polygon, Raster raster, PatternFiller pattern) {
         this.polygon = polygon;
         this.raster = raster;

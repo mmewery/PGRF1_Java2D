@@ -35,15 +35,10 @@ public class Rectangle extends Polygon{
         int p_adjX = (int) (ux - (t * vx));
         int p_adjY = (int) (uy - (t * vy));
 
-
         this.removePoint(p3_raw);
 
         Point p3_new = new Point(p2.getX() + p_adjX, p2.getY() + p_adjY);
-        System.out.println("-----------------");
-        System.out.println(p3_new.getX() + " " + p3_new.getY());
-
         Point p4_new = new Point(p1.getX() + p_adjX, p1.getY() + p_adjY);
-        System.out.println(p4_new.getX() + " " + p4_new.getY());
 
         this.addPoint(p3_new);
         this.addPoint(p4_new);
