@@ -18,20 +18,18 @@ import java.util.List;
 public class Controller2D {
     private final Panel panel;
 
-    private LineRasterizer lineRasterizerTrivial;
-    private LineRasterizer lineRasterizerColorTransition;
+    private final LineRasterizer lineRasterizerTrivial;
+    private final LineRasterizer lineRasterizerColorTransition;
     private LineRasterizer currentLineRasterizer;
-    private PolygonRasterizer polygonRasterizer;
-    private SeedFiller seedFiller;
-    private ScanLineFiller scanLineFiller;
+    private final PolygonRasterizer polygonRasterizer;
 
-    private List<Line> lines;
+    private final List<Line> lines;
 
-    private Polygon polygon;
-    private Polygon polygonClipper;
-    private Polygon clippedPolygon;
+    private final Polygon polygon;
+    private final Polygon polygonClipper;
+    private final Polygon clippedPolygon;
 
-    private Rectangle rectangle;
+    private final Rectangle rectangle;
 
     private Point startPoint;
     private Point endPoint;
@@ -50,8 +48,8 @@ public class Controller2D {
 
     private enum FillStyle { SOLID, PATTERN }
     private FillStyle fillStyle = FillStyle.SOLID;
-    private PatternFiller solidPattern = new SolidPattern(0x00ff00);
-    private PatternFiller checkerPattern = new CheckeredPattern();
+    private final PatternFiller solidPattern = new SolidPattern(0x00ff00);
+    private final PatternFiller checkerPattern = new CheckeredPattern();
 
     private boolean shiftPressed = false;
     private boolean ctrlPressed = false;
@@ -336,7 +334,7 @@ public class Controller2D {
                         else{
                             fillMode = FillMode.SEEDFILL;
                         }
-                        panel.setFillModeText(fillMode.toString() + " (" + fillStyle.toString() + ")");
+                        panel.setFillModeText(fillMode + " (" + fillStyle.toString() + ")");
                         drawScene();
                         break;
                     //clips polygon
@@ -412,38 +410,10 @@ public class Controller2D {
         if(tempPolygonPoint != null) {
             //rasterizace průžných čár - hran polygonu
             if (shapeMode == ShapeMode.POLYGON && polygon.getSize() > 0) {
-                if (vertexIndex >= 0) {//editace vrcholu
-                    polygon.removePoint(polygon.getPoint(vertexIndex));
-                    polygon.addPoint(tempPolygonPoint, vertexIndex);
-                    polygonRasterizer.rasterize(polygon);
-                } else {//pridavani vrcholu
-                    if (polygon.getSize() >= 2) {
-                        polygon.removePoint(polygon.getPoint(polygon.getSize() - 1));
-                        polygon.addPoint(tempPolygonPoint);
-                        polygonRasterizer.rasterize(polygon);
-                    } else {
-                        currentLineRasterizer.rasterize(polygon.getPoint(0), tempPolygonPoint);
-                        polygon.addPoint(tempPolygonPoint);
-                        tempPolygonPoint = null;
-                    }
-                }
+                vertexEdit(polygon);
             }
             if (shapeMode == ShapeMode.CLIPPER && polygonClipper.getSize() > 0) {
-                if (vertexIndex >= 0) {//editace vrcholu
-                    polygonClipper.removePoint(polygonClipper.getPoint(vertexIndex));
-                    polygonClipper.addPoint(tempPolygonPoint, vertexIndex);
-                    polygonRasterizer.rasterize(polygonClipper);
-                } else {//pridavani vrcholu
-                    if (polygonClipper.getSize() >= 2) {
-                        polygonClipper.removePoint(polygonClipper.getPoint(polygonClipper.getSize() - 1));
-                        polygonClipper.addPoint(tempPolygonPoint);
-                        polygonRasterizer.rasterize(polygonClipper);
-                    } else {
-                        currentLineRasterizer.rasterize(polygonClipper.getPoint(0), tempPolygonPoint);
-                        polygonClipper.addPoint(tempPolygonPoint);
-                        tempPolygonPoint = null;
-                    }
-                }
+                vertexEdit(polygonClipper);
             }
             if (shapeMode == ShapeMode.RECTANGLE && rectangle.getSize() > 0) {
                 if (vertexIndex >= 0) {//editace vrcholu
@@ -454,6 +424,7 @@ public class Controller2D {
             }
         }
         //vyplnovani orezaneho polygonu pomoci scanline
+        ScanLineFiller scanLineFiller;
         if (clippedPolygon.getSize() > 0) {
             scanLineFiller = new ScanLineFiller(clippedPolygon, panel.getRaster(), currentPattern);
             scanLineFiller.fill();
@@ -461,7 +432,7 @@ public class Controller2D {
         //vyplnivani pomoci seedfill a scanline
         if (fillerStartPoint != null) {
             if(fillMode == FillMode.SEEDFILL){
-                seedFiller = new SeedFiller(fillerStartPoint.getX(), fillerStartPoint.getY(), panel.getRaster(), currentPattern);
+                SeedFiller seedFiller = new SeedFiller(fillerStartPoint.getX(), fillerStartPoint.getY(), panel.getRaster(), currentPattern);
                 seedFiller.fill();
             }
             if(fillMode == FillMode.SCANLINE){
@@ -474,6 +445,25 @@ public class Controller2D {
 
         panel.repaint();
     }
+    //editing polygons
+    private void vertexEdit(Polygon polygon) {
+        if (vertexIndex >= 0) {//editace vrcholu
+            polygon.removePoint(polygon.getPoint(vertexIndex));
+            polygon.addPoint(tempPolygonPoint, vertexIndex);
+            polygonRasterizer.rasterize(polygon);
+        } else {//pridavani vrcholu
+            if (polygon.getSize() >= 2) {
+                polygon.removePoint(polygon.getPoint(polygon.getSize() - 1));
+                polygon.addPoint(tempPolygonPoint);
+                polygonRasterizer.rasterize(polygon);
+            } else {
+                currentLineRasterizer.rasterize(polygon.getPoint(0), tempPolygonPoint);
+                polygon.addPoint(tempPolygonPoint);
+                tempPolygonPoint = null;
+            }
+        }
+    }
+
     //zarovnaní úsečky při stlačění SHIFT
     private Point adjustForShift(Point start, Point end) {
         if (start == null || !shiftPressed) return end;

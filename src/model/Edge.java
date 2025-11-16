@@ -28,10 +28,7 @@ public class Edge {
     }
 
     public boolean isHorizontal() {
-        if(this.getY1() == this.getY2()){
-            return true;
-        }
-        return false;
+        return this.getY1() == this.getY2();
     }
 
     public void orientate(){

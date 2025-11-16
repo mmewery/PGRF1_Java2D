@@ -8,10 +8,11 @@ import java.util.OptionalInt;
 import java.util.Queue;
 
 public class SeedFiller implements Filler {
-    private Raster raster;
+    private final Raster raster;
     private int backgroundColor;
-    private int startX, startY;
-    private PatternFiller pattern;
+    private final int startX;
+    private final int startY;
+    private final PatternFiller pattern;
 
     public SeedFiller(int startX, int startY, Raster raster, PatternFiller pattern) {
         this.startY = startY;

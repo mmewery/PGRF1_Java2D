@@ -2,16 +2,13 @@ package fill;
 
 
 public class CheckeredPattern implements PatternFiller {
-    private int color1 = 0xffffff;
-    private int color2 = 0x00ffff;
-    private int size = 8;
 
     @Override
     public int getPatternColor(int x, int y) {
-        if (((x / size) + (y / size)) % 2 == 0) {
-            return color1;
+        if (((x / 8) + (y / 8)) % 2 == 0) {
+            return 0xffffff;
         } else {
-            return color2;
+            return 0x00ffff;
         }
     }
 }

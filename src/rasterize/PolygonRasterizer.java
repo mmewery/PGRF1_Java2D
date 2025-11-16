@@ -14,14 +14,13 @@ public class PolygonRasterizer {
     public void rasterize(Polygon polygon) {
         if(polygon.getSize() >= 2){
             for (int i = 0; i < polygon.getSize(); i++) {
-                int indexA = i;
                 int indexB = i + 1;
 
                 if(indexB == polygon.getSize()){
                     indexB = 0;
                 }
 
-                Point pA = polygon.getPoint(indexA);
+                Point pA = polygon.getPoint(i);
                 Point pB = polygon.getPoint(indexB);
 
                 lineRasterizer.rasterize(pA, pB);

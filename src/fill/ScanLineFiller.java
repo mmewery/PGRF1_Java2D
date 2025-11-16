@@ -11,9 +11,9 @@ import java.util.List;
 
 public class ScanLineFiller implements Filler{
 
-    private Polygon polygon;
-    private Raster raster;
-    private PatternFiller pattern;
+    private final Polygon polygon;
+    private final Raster raster;
+    private final PatternFiller pattern;
 
     public ScanLineFiller(Polygon polygon, Raster raster, PatternFiller pattern) {
         this.polygon = polygon;
